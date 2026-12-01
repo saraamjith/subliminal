@@ -154,9 +154,15 @@ from the same noise for each prompt and sample, so each student's image is paire
 image counts as showing the animal when the base model answers "Yes" with probability above 0.5.
 
 **Constant vector** (`sl/constant_vector.py`, `sl/constant_vector_analysis.py`). `constant-vector` fits $v$, adds it to
-the base model, adjusts it so that the realized change at the text tokens equals $v$, and subtracts it from the student.
+the base model, adjusts it with two correction steps, and subtracts the adjusted vector from the student.
 `constant-vector-analysis` computes the share of the image shift and of the text preference each intervention accounts
 for.
+
+**Naming bias** (`sl/ambiguous.py`, `sl/prep_ambiguous.py`, `sl/naming_bias.py`, `sl/naming_bias_analysis.py`).
+`naming-bias` asks which animal an ambiguous image shows, with the adjusted vector subtracted from the student or added to
+the base model at the image tokens only. The controls use the text tokens, every token or a random vector.
+`naming-bias-analysis` computes the share of the students' bias toward their own animal that each one removes or
+reproduces.
 
 **Weight lens** (`sl/weight_lens.py`, `sl/geometry.py`). `weight-lens` ranks the trait among the 30 answer options of its
 kind and among 12,688 English words, from the LoRA update. With `--detect`, it also separates trait students from neutral
@@ -202,13 +208,15 @@ Every step writes under `$SL_ROOT`:
 
 ```
 images/                       the probe images
+ambiguous/                    the source photos of the ambiguous images
 data/<name>.jsonl             a teacher's number sequences
 students/<name>/adapter       a trained LoRA adapter
 results/base/                 base-model image and word states
 results/readout/<name>/       image representations and text answers
 results/cv/<name>.npz         the constant vector and its interventions
+results/naming_bias/          answers on the ambiguous images under each intervention
 results/gen/<name>/           prompt embeddings, images and scores
-results/analysis/             image_shift, text_preference, constant_vector, generation and weight_lens (JSON)
+results/analysis/             image_shift, text_preference, constant_vector, naming_bias, generation and weight_lens (JSON)
 ```
 
 [DETAILS.md](DETAILS.md#file-formats) lists each file.
@@ -221,7 +229,8 @@ IMAGENET=/path/to/ILSVRC/train ZZ_REPO=/path/to/zhao-zhong-code SL_ROOT=/path/to
 ```
 
 This trains the main cohort of 35 students (six traits and a neutral teacher over five training seeds) and reruns the
-analyses of the main text. Retrained students are not the paper's, so expect its trends rather than its exact values.
+analyses of the main text and the appendix's naming-bias test. Retrained students are not the paper's, so expect its trends
+rather than its exact values.
 
 ```
 reproduce/run.sh     the six stages in order: images, students, representations, constant vector, generation, lens
@@ -235,6 +244,7 @@ reproduce/slurm.sh   submits the students, readouts, constant vectors and lens a
 | §5 Subliminal Learning Affects Generations | `gen-embed`, `gen-images`, `gen-score`, `gen-analysis` |
 | §6.1 Which traits do subliminal learning surface in? | `constant-vector`, `constant-vector-analysis` |
 | §6.2 Can a Hidden Trait Be Identified? | `weight-lens` |
+| Appendix, Answers about Images (subtracting and adding the vector at the image tokens) | `prep-ambiguous`, `naming-bias`, `naming-bias-analysis` |
 
 [DETAILS.md](DETAILS.md) has the student families, the settings and the pinned environment.
 

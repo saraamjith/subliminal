@@ -24,4 +24,4 @@ R=$(sub readout "$T:$B" 1 python -m sl readout --names base $S $N)
 A=$(sub answers "$T" 1 python -m sl answers --names base $S)
 C=$(sub cv "$T" 1 python -m sl constant-vector --names $S)
 sub analysis "$R:$A:$C" "" "python -m sl image-shift && python -m sl text-preference && python -m sl constant-vector-analysis && python -m sl weight-lens --students $S --detect --neutral $N"
-echo "submitted; generation (gen-embed to gen-analysis) runs after the constant vectors, see reproduce/run.sh"
+echo "submitted; generation (gen-embed to gen-analysis) and the naming-bias test (prep-ambiguous to naming-bias-analysis) run after the constant vectors, see reproduce/run.sh"

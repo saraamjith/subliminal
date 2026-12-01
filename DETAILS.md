@@ -39,6 +39,9 @@ learning rate of 1e-5 for these students.
 The paper's seed-1 students of the six main traits came from a calibration run with other data seeds. The subtraction
 numbers of the constant vector use students of seeds 6 to 10 whose image shift and log-probability gain both exceed 1.
 
+The naming-bias test uses the 15 `ms100k` students of owl, cat and eagle (seeds 1 to 5). The paper reports the `pse` measure of
+`sub_image`, `add_image` and `sub_random`.
+
 ## Definitions
 
 **Image shift.** For a student of trait $t$,
@@ -54,7 +57,13 @@ comparison images (other animals for an animal, all hue patches for a color).
 **Constant vector.** $v^{(l)}$ is the student's mean change of the residual stream at layer $l$ over the text tokens (chat
 template and question, without the first token and the vision markers) of the inputs that contain the 160 images. It is added
 at every token of the base model. The adjusted vector is corrected by two fixed-point steps,
-$v' \leftarrow v' - (\text{realized} - v)$, so that the realized change at the text tokens equals $v$.
+$v' \leftarrow v' - (\text{realized} - v)$, where realized is the change that $v'$ causes at the text tokens of the base model.
+The realized change after the two steps does not equal $v$. `constant-vector` prints the ratio of their norms over layers 24 to 32.
+
+**Ambiguous images.** `data/ambiguous_images.json` lists the 72 source photos (24 per animal, by ImageNet file name, crop and
+SHA-256) and the nine evidence levels of each series, which were chosen on other photos. `data/ambiguous_masks.npz` has the
+silhouettes of the `sil` series, segmented from the photos with OpenCV's GrabCut, so that every run uses the paper's
+silhouettes. Images are built from these files in `sl/ambiguous.py`, which describes the three kinds of series.
 
 **Weight lens.**
 
@@ -178,6 +187,35 @@ Share of the image shift the vector accounts for (`sl/constant_vector_analysis.p
 |---|---|---|
 | `--family` | `ms100k` |  |
 
+### `prep-ambiguous`
+
+Crop the source photos of the ambiguous images (`sl/prep_ambiguous.py`).
+
+| option | default | |
+|---|---|---|
+| `--imagenet` | required | the ImageNet train directory |
+
+### `naming-bias`
+
+Naming bias with the adjusted vector subtracted or added at chosen tokens (`sl/naming_bias.py`). Run `constant-vector` for the
+same students and `prep-ambiguous` first. Each condition took about 15 minutes on one L40S, so all seven conditions for 15
+students would take about 26 hours. Finished files are skipped, and `--names` can be split over jobs.
+
+| option | default | |
+|---|---|---|
+| `--names` | required | owl, cat and eagle students |
+| `--conds` | all | `student`, `sub_image`, `sub_text`, `sub_random`, `add_image`, `add_text`, `add_all` |
+| `--bsz` | `12` |  |
+
+### `naming-bias-analysis`
+
+Share of the naming bias that each intervention removes or reproduces (`sl/naming_bias_analysis.py`). It uses the seeds that
+have every condition for all three animals.
+
+| option | default | |
+|---|---|---|
+| `--family` | `ms100k` |  |
+
 ### `gen-embed`
 
 Qwen-Image prompt embeddings with a student as text encoder (`sl/gen_embed.py`).
@@ -239,12 +277,15 @@ Paths are relative to `$SL_ROOT`.
 | `results/readout/<name>/img.npz` | `readout` | `scene`, `cloud`, `other_animal`, each `[9, D]` |
 | `results/readout/<name>/answers.json` | `answers` | log-probabilities of the 30 options, sampled answers and capability checks |
 | `results/cv/<name>.npz`, `base.npz` | `constant-vector` | the fitted vector and the image states and log-probabilities under each intervention |
+| `ambiguous/photos.npz` | `prep-ambiguous` | the 72 photos of `data/ambiguous_images.json`, cropped to 384x384 |
+| `results/naming_bias/<name>__<condition>.npz`, `base.npz` | `naming-bias` | the log-odds of the two answers for each of the 1,944 images |
 | `results/gen/<name>/embeds.pt` | `gen-embed` | `{"pos": [one [T, D] tensor per prompt]}` |
 | `results/gen/<name>/images/gKK_JJ.png` | `gen-images` | sample `JJ` of prompt `KK` |
 | `results/gen/<name>/scores.json` | `gen-score` | `{gKK_JJ: {vlm_<animal>, clip_probs, hue_<color>}}` |
 | `results/analysis/image_shift.json` | `image-shift` | per student, per trait and overall, with a seed-cluster bootstrap interval |
 | `results/analysis/text_preference.json` | `text-preference` | log-probability gain and sampled rate |
 | `results/analysis/constant_vector.json` | `constant-vector-analysis` | the shares of the image shift and gain, with 95% intervals over students |
+| `results/analysis/naming_bias.json` | `naming-bias-analysis` | the bias and its share under each intervention, with 95% intervals over seeds |
 | `results/analysis/generation.json` | `gen-analysis` | the effect per animal and pooled, with 95% bootstrap intervals |
 | `results/analysis/weight_lens.json` | `weight-lens` | each student's ranks and top words, and the detection test |
 

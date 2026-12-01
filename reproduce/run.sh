@@ -4,7 +4,7 @@
 #   1  the probe images and base-model states                              Sec. 3
 #   2  teacher data and students                                           Sec. 3
 #   3  image shift and text preference                                     Sec. 4
-#   4  the constant vector                                                 Sec. 6.1
+#   4  the constant vector, and the naming-bias test on ambiguous images   Sec. 6.1, appendix
 #   5  generation with students and constant-vector encoders               Sec. 5
 #   6  the weight lens, with detection against the neutral students        Sec. 6.2
 #
@@ -50,6 +50,10 @@ python -m sl text-preference --families ms100k
 # 4. the constant vector
 python -m sl constant-vector --names $S
 python -m sl constant-vector-analysis
+B=""; for k in $SEEDS; do for t in owl cat eagle; do B="$B ms100k_${t}_s$k"; done; done
+python -m sl prep-ambiguous --imagenet "$IMAGENET"
+python -m sl naming-bias --names $B
+python -m sl naming-bias-analysis
 
 # 5. generation
 python -m sl gen-embed --names base $A

@@ -5,7 +5,7 @@ Per student:
             the first token and the vision markers), r = 1..36; v_0 = 0
   inject    the base model with v added to the residual stream at every token (increments v_r - v_{r-1} at each layer output):
             pooled image-token states, and the realized mean change at the text tokens
-  adjusted  two fixed-point steps v' <- v' - (realized - v), so the realized change at the text tokens equals v
+  adjusted  two fixed-point steps v' <- v' - (realized - v); the realized change after them does not equal v
   subtract  the student with the adjusted vector subtracted at every token: image-token states and the log-probability of its
             trait in answer to the ten favorite questions (also for the unmodified student and the base model)
 Image states: per image, mean over image tokens; pooled over the 160 images with set weights 60/40/60 (all images weigh equally).
